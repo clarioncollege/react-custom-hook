@@ -1,5 +1,6 @@
-import { useReducer } from "react";
+import { useEffect, useReducer } from "react";
 import styles from "./RegForm.module.css";
+import { useFormValidation } from "../hooks/use-form-validation";
 import Error from "./Error";
 
 const initialState = {
@@ -50,27 +51,47 @@ function reducer(state, action) {
 const RegForm = () => {
   const [state, dispatch] = useReducer(reducer, initialState);
 
+  const { validateForm, error, formIsValid } = useFormValidation();
+
   function formSubmitHandler(event) {
     event.preventDefault();
 
-    if (
-      !state.firstName ||
-      !state.lastName ||
-      !state.email ||
-      !state.password ||
-      !state.confirmPassword
-    ) {
-      dispatch({ type: "SET_ERROR", payload: "Please fill in all fields." });
-      return;
-    }
-
-    if (state.password !== state.confirmPassword) {
-      dispatch({ type: "SET_ERROR", payload: "Passwords do not match." });
+    if (!formIsValid) {
       return;
     }
 
     alert("Form submitted successfully!");
   }
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      validateForm(state);
+      console.log("Hook is fired");
+    }, 1000);
+
+    return () => clearTimeout(timer);
+  }, [
+    state.firstName,
+    state.lastName,
+    state.email,
+    state.password,
+    state.confirmPassword,
+  ]);
+
+  useEffect(() => {
+    if (Object.keys(error).length > 0 || !formIsValid) {
+      dispatch({
+        type: "SET_ERROR",
+        payload:
+          error.firstName ||
+          error.lastName ||
+          error.email ||
+          error.password ||
+          error.confirmPassword ||
+          "",
+      });
+    }
+  }, [error, formIsValid]);
 
   return (
     <div class={styles.container}>
